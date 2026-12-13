@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { createEnv, validateEnv, type StandardSchemaV1 } from '../src'
+import {
+  createEnv,
+  EnvValidationError,
+  validateEnv,
+  type StandardSchemaV1,
+} from '../src'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -94,6 +99,53 @@ describe('createEnv()', () => {
     expect(env.runtime('RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY')).toBe(
       'from-process',
     )
+  })
+
+  it('parses and coerces values through the validator', () => {
+    vi.stubEnv('PORT', '3000')
+
+    const env = createEnv({
+      server: {
+        PORT: z.coerce.number(),
+      },
+    })
+
+    expect(env.server('PORT')).toBe(3000)
+  })
+
+  it('throws EnvValidationError when a present value is invalid', () => {
+    vi.stubEnv('PORT', 'not-a-number')
+
+    const env = createEnv({
+      server: {
+        PORT: z.number(),
+      },
+    })
+
+    expect(() => env.server('PORT')).toThrow(EnvValidationError)
+    expect(() => env.server('PORT')).toThrow(
+      'Invalid value for PORT: Invalid input: expected number, received string',
+    )
+  })
+
+  it('rejects async validators in synchronous getters', () => {
+    vi.stubEnv('KEY', 'value')
+
+    const asyncSchema: StandardSchemaV1 = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: () => Promise.resolve({ value: 'parsed' }),
+      },
+    }
+
+    const env = createEnv({
+      server: {
+        KEY: asyncSchema,
+      },
+    })
+
+    expect(() => env.server('KEY')).toThrow(/Async validators/)
   })
 })
 

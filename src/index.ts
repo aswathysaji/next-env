@@ -6,6 +6,7 @@ export {
 } from './runtime'
 export {
   createEnv,
+  EnvValidationError,
   getEnvOptions,
   isEnv,
   validateEnv,

@@ -117,8 +117,11 @@ const publishableKey = env.client('NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY')
 const runtimeKey = env.runtime('RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY')
 ```
 
-Getters return the typed value, or `undefined` when the variable is not set. Use
-`env.runtime()` for values that must be available in the browser.
+Getters validate and parse each value through its schema on read, so transforms
+and coercions apply — `env.server('PORT')` for `z.coerce.number()` returns a real
+`number`. They return `undefined` when a variable is not set and throw an
+`EnvValidationError` when a set value fails validation. Use `env.runtime()` for
+values that must be available in the browser.
 
 ### 4. Inject runtime public variables
 
