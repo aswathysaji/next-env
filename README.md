@@ -216,6 +216,31 @@ server: {
 Getter return types are inferred from the validator's output type, so
 `env.server('PORT')` is `number | undefined` for `z.coerce.number()`.
 
+### JSON values
+
+Environment variables are strings, so object and array schemas do not parse JSON
+automatically. Use the `json()` helper to parse the string and then validate the
+result:
+
+```ts
+import { createEnv, json } from '@strollby/next-env'
+import { z } from 'zod'
+
+export const env = createEnv({
+  server: {
+    FEATURE_FLAGS: json(z.object({ newUI: z.boolean() })),
+  },
+})
+```
+
+`env.server('FEATURE_FLAGS')` returns the typed object (`{ newUI: boolean } |
+undefined`). You can achieve the same with a transform, but `json()` is more
+concise:
+
+```ts
+FEATURE_FLAGS: z.string().transform(JSON.parse).pipe(z.object({ newUI: z.boolean() }))
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, workflow, and

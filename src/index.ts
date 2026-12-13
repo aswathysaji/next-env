@@ -17,6 +17,7 @@ export {
   type EnvOptions,
   type EnvValidationIssue,
 } from './env'
+export { json } from './json'
 export {
   type InferInput,
   type InferOutput,

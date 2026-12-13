@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { json } from '../src'
 import { run } from '../src/cli/run'
 import { z } from 'zod'
 
@@ -85,6 +86,23 @@ describe('next-env cli', () => {
       '  build.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: Invalid input: expected string, received undefined',
       '  clientRuntime.RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: Invalid input: expected string, received undefined',
     ])
+  })
+
+  it('validates JSON values with json()', async () => {
+    vi.stubEnv('FEATURE_FLAGS', '{"newUI":true}')
+
+    const { io, logs, errors } = createIo()
+
+    const code = await run(['check'], {
+      io,
+      loadOptions: async () => ({
+        server: { FEATURE_FLAGS: json(z.object({ newUI: z.boolean() })) },
+      }),
+    })
+
+    expect(code).toBe(0)
+    expect(logs).toEqual(['Environment variables are valid.'])
+    expect(errors).toEqual([])
   })
 
   it('loads and validates env.ts', async () => {
