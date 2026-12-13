@@ -44,13 +44,22 @@ Create a root-level `env.ts`:
 
 ```ts
 // env.ts
-import { createEnv } from '@strollby/next-env'
+import { createEnv, json } from '@strollby/next-env'
 import { z } from 'zod'
 
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     OPEN_AI_API_KEY: z.string(),
+    // Coercions apply: env.server('PORT') returns a number
+    PORT: z.coerce.number(),
+    // Parses the JSON string, then validates the parsed value
+    FEATURE_FLAGS: json(z.object({ newUI: z.boolean() })),
+    // Transforms first, then validates the result with .pipe()
+    ALLOWED_ORIGINS: z
+      .string()
+      .transform((value) => value.split(','))
+      .pipe(z.array(z.url())),
   },
   build: {
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string(),
@@ -60,6 +69,11 @@ export const env = createEnv({
   },
 })
 ```
+
+Schemas can do everything your validator supports: plain types, coercions
+(`z.coerce.number()`), transforms with `.pipe()`, and the `json()` helper for
+JSON-shaped values. See [Validators](#validators) and [JSON values](#json-values)
+for details.
 
 Each group maps to a getter:
 
