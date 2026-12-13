@@ -200,6 +200,11 @@ if (!result.success) {
 }
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, workflow, and
+conventions.
+
 ## License
 
 MIT
