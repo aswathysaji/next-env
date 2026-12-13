@@ -1,10 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createEnv, validateEnv, z } from '../src'
+import { z } from 'zod'
+import { createEnv, validateEnv, type StandardSchemaV1 } from '../src'
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
+
+/** A tiny hand-rolled Standard Schema validator with deterministic messages. */
+function schema<T>(
+  check: (value: unknown) => string | undefined,
+): StandardSchemaV1<T> {
+  return {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate(value) {
+        const message = check(value)
+        return message ? { issues: [{ message }] } : { value: value as T }
+      },
+    },
+  }
+}
 
 describe('createEnv()', () => {
   it('reads values from process.env through each getter', () => {
@@ -16,7 +33,7 @@ describe('createEnv()', () => {
     const env = createEnv({
       server: {
         DATABASE_URL: z.url(),
-        PORT: z.number(),
+        PORT: z.string(),
       },
       build: {
         NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string(),
@@ -83,19 +100,30 @@ describe('createEnv()', () => {
 describe('validateEnv()', () => {
   const options = {
     server: {
-      DATABASE_URL: z.url(),
-      OPEN_AI_API_KEY: z.string(),
+      DATABASE_URL: schema<string>((value) => {
+        if (typeof value !== 'string' || !URL.canParse(value)) {
+          return 'Invalid DATABASE_URL'
+        }
+        return undefined
+      }),
+      OPEN_AI_API_KEY: schema<string>((value) =>
+        typeof value === 'string' ? undefined : 'Missing OPEN_AI_API_KEY',
+      ),
     },
     build: {
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string(),
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: schema<string>((value) =>
+        typeof value === 'string' ? undefined : 'Missing publishable key',
+      ),
     },
     clientRuntime: {
-      RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string(),
+      RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: schema<string>((value) =>
+        typeof value === 'string' ? undefined : 'Missing runtime key',
+      ),
     },
   }
 
-  it('returns no issues when every variable is valid', () => {
-    const issues = validateEnv(options, {
+  it('returns no issues when every variable is valid', async () => {
+    const issues = await validateEnv(options, {
       DATABASE_URL: 'postgres://localhost:5432/db',
       OPEN_AI_API_KEY: 'sk-test',
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test',
@@ -105,35 +133,35 @@ describe('validateEnv()', () => {
     expect(issues).toEqual([])
   })
 
-  it('collects issues from every group', () => {
-    const issues = validateEnv(options, {})
+  it('collects issues from every group', async () => {
+    const issues = await validateEnv(options, {})
 
     expect(issues).toEqual([
       {
         group: 'server',
         key: 'DATABASE_URL',
-        message: 'Expected URL string, received undefined',
+        message: 'Invalid DATABASE_URL',
       },
       {
         group: 'server',
         key: 'OPEN_AI_API_KEY',
-        message: 'Expected string, received undefined',
+        message: 'Missing OPEN_AI_API_KEY',
       },
       {
         group: 'build',
         key: 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY',
-        message: 'Expected string, received undefined',
+        message: 'Missing publishable key',
       },
       {
         group: 'clientRuntime',
         key: 'RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY',
-        message: 'Expected string, received undefined',
+        message: 'Missing runtime key',
       },
     ])
   })
 
-  it('reports invalid values', () => {
-    const issues = validateEnv(options, {
+  it('reports invalid values', async () => {
+    const issues = await validateEnv(options, {
       DATABASE_URL: 'not a url',
       OPEN_AI_API_KEY: 'sk-test',
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test',
@@ -144,7 +172,27 @@ describe('validateEnv()', () => {
       {
         group: 'server',
         key: 'DATABASE_URL',
-        message: 'Invalid URL, received "not a url"',
+        message: 'Invalid DATABASE_URL',
+      },
+    ])
+  })
+
+  it('validates with a real Standard Schema library (Zod)', async () => {
+    const issues = await validateEnv(
+      {
+        server: { PORT: z.number(), DATABASE_URL: z.url() },
+      },
+      {
+        PORT: 'not-a-number',
+        DATABASE_URL: 'postgres://localhost:5432/db',
+      },
+    )
+
+    expect(issues).toEqual([
+      {
+        group: 'server',
+        key: 'PORT',
+        message: 'Invalid input: expected number, received string',
       },
     ])
   })

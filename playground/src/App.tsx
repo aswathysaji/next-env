@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createEnv } from '../../src/env'
-import { getRuntimeEnvScript } from '../../src/runtime-env'
-import { z, type Schema } from '../../src/schema'
+import { getRuntimeEnvScript } from '../../src/runtime'
+import { z } from 'zod'
 
 const validatorNames = ['string', 'number', 'boolean', 'url', 'enum'] as const
 
 type ValidatorName = (typeof validatorNames)[number]
 
-const validators: Record<ValidatorName, Schema<unknown>> = {
+const validators: Record<ValidatorName, z.ZodType> = {
   string: z.string(),
   number: z.number(),
   boolean: z.boolean(),

@@ -32,6 +32,10 @@ Peer dependencies:
 - `react` ^19.2.0
 - `react-dom` ^19.2.0
 
+You also need a [Standard Schema](https://standardschema.dev) validator of your
+choice (for example `zod`, `valibot`, or `arktype`). It is not bundled or
+required by `@strollby/next-env`.
+
 ## Getting started
 
 ### 1. Create `env.ts`
@@ -40,7 +44,8 @@ Create a root-level `env.ts`:
 
 ```ts
 // env.ts
-import { createEnv, z } from '@strollby/next-env'
+import { createEnv } from '@strollby/next-env'
+import { z } from 'zod'
 
 export const env = createEnv({
   server: {
@@ -80,8 +85,8 @@ Example output when a variable is invalid:
 
 ```text
 Invalid environment variables:
-  server.DATABASE_URL: Invalid URL, received "not a url"
-  clientRuntime.RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: Expected string, received undefined
+  server.DATABASE_URL: Invalid URL
+  clientRuntime.RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: Invalid input: expected string, received undefined
 ```
 
 The command exits with code `1` when any variable is invalid and prints
@@ -168,37 +173,45 @@ You can also override the Next.js script props:
 
 ## Validators
 
-Import `v` or its alias `z`:
+`@strollby/next-env` does not ship a validator. Instead, it accepts any library
+that implements the [Standard Schema](https://standardschema.dev) interface —
+Zod, Valibot, ArkType, and more. Install the validator of your choice alongside
+this package:
 
-```ts
-import { v, z } from '@strollby/next-env'
+```bash
+npm install @strollby/next-env zod
+# or: valibot, arktype, ...
 ```
 
-| Validator            | Output                | Notes                              |
-| -------------------- | --------------------- | ---------------------------------- |
-| `z.string()`         | `string`              | Accepts any string                 |
-| `z.number()`         | `number`              | Rejects `NaN` and `Infinity`       |
-| `z.boolean()`        | `boolean`             | Accepts only `true` or `false`     |
-| `z.url()`            | `string`              | Requires an absolute, parseable URL |
-| `z.enum([...])`      | union of values       | Values must be strings or numbers  |
-
-Every validator exposes:
+Then use its schemas directly in `env.ts`:
 
 ```ts
-schema.parse(value) // Returns the value or throws ValidationError
-schema.safeParse(value) // Returns { success, data } or { success, error }
+// env.ts
+import { createEnv } from '@strollby/next-env'
+import { z } from 'zod'
+
+export const env = createEnv({
+  server: {
+    DATABASE_URL: z.url(),
+    OPEN_AI_API_KEY: z.string(),
+  },
+})
 ```
 
+Because validation goes through Standard Schema, you get the full power of your
+validator — transforms, coercions, and custom refinements:
+
 ```ts
-import { z, ValidationError } from '@strollby/next-env'
+import { z } from 'zod'
 
-z.string().parse('hello') // 'hello'
-
-const result = z.url().safeParse('not a url')
-if (!result.success) {
-  console.log(result.error.issues) // [{ path: [], message: 'Invalid URL, received "not a url"' }]
+server: {
+  PORT: z.coerce.number(),
+  NODE_ENV: z.enum(['development', 'test', 'production']),
 }
 ```
+
+Getter return types are inferred from the validator's output type, so
+`env.server('PORT')` is `number | undefined` for `z.coerce.number()`.
 
 ## Contributing
 

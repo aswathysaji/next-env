@@ -1,6 +1,6 @@
 import Script, { type ScriptProps } from 'next/script'
 
-import { getRuntimeEnvScript } from './runtime-env'
+import { getRuntimeEnvScript } from './index'
 
 export interface RuntimeEnvScriptProps {
   nonce?: string

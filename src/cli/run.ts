@@ -8,20 +8,9 @@ import {
   validateEnv,
   type EnvOptions,
   type EnvValidationIssue,
-} from './env'
+} from '../env'
 
-export interface CliIo {
-  log(message: string): void
-  error(message: string): void
-}
-
-export type LoadOptions = (io: CliIo) => Promise<EnvOptions | undefined>
-
-export interface RunOptions {
-  io?: CliIo
-  cwd?: string
-  loadOptions?: LoadOptions
-}
+import type { CliIo, LoadOptions, RunOptions } from './types'
 
 const defaultIo: CliIo = {
   log: (message) => console.log(message),
@@ -64,7 +53,7 @@ async function check(io: CliIo, loadOptions: LoadOptions): Promise<number> {
     return 1
   }
 
-  const issues = validateEnv(options)
+  const issues = await validateEnv(options)
 
   if (issues.length > 0) {
     printIssues(issues, io)

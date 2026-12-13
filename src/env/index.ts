@@ -1,42 +1,25 @@
-import type { Infer, Schema } from './schema'
-
-export type EnvGroup = Record<string, Schema<unknown>>
-
-export interface EnvOptions {
-  server?: EnvGroup
-  build?: EnvGroup
-  clientRuntime?: EnvGroup
-}
-
-export type EnvGroupName = keyof EnvOptions
-
-const envSchema: unique symbol = Symbol.for('@strollby/next-env/env-schema')
-
-export type EnvGetter<Group extends EnvGroup> = <
-  Key extends keyof Group & string,
->(
-  key: Key,
-) => Infer<Group[Key]> | undefined
-
-export interface Env<Options extends EnvOptions> {
-  server: EnvGetter<NonNullable<Options['server']>>
-  client: EnvGetter<NonNullable<Options['build']>>
-  runtime: EnvGetter<NonNullable<Options['clientRuntime']>>
-  [envSchema]: Options
-}
+import type { InferOutput } from '../standard-schema'
+import { envSchema } from './types'
+import type {
+  Env,
+  EnvGetter,
+  EnvGroup,
+  EnvOptions,
+  EnvValidationIssue,
+} from './types'
 
 function createGetter<Group extends EnvGroup>(): EnvGetter<Group> {
-  return (key) => process.env[key] as unknown as Infer<Group[typeof key]> | undefined
+  return (key) => process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
 }
 
 function createRuntimeGetter<Group extends EnvGroup>(): EnvGetter<Group> {
   return (key) => {
     if (typeof window === 'undefined') {
-      return process.env[key] as unknown as Infer<Group[typeof key]> | undefined
+      return process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
     }
 
     return (window as unknown as Record<string, unknown>)[key] as
-      | Infer<Group[typeof key]>
+      | InferOutput<Group[typeof key]>
       | undefined
   }
 }
@@ -52,16 +35,10 @@ export function createEnv<Options extends EnvOptions>(
   }
 }
 
-export interface EnvValidationIssue {
-  group: EnvGroupName
-  key: string
-  message: string
-}
-
-export function validateEnv(
+export async function validateEnv(
   options: EnvOptions,
   source: Record<string, string | undefined> = process.env,
-): EnvValidationIssue[] {
+): Promise<EnvValidationIssue[]> {
   const issues: EnvValidationIssue[] = []
 
   const groups = [
@@ -76,9 +53,11 @@ export function validateEnv(
     }
 
     for (const [key, schema] of Object.entries(schemas)) {
-      const result = schema.safeParse(source[key])
-      if (!result.success) {
-        issues.push({ group, key, message: result.error.message })
+      const result = await schema['~standard'].validate(source[key])
+      if (result.issues) {
+        for (const issue of result.issues) {
+          issues.push({ group, key, message: issue.message })
+        }
       }
     }
   }
@@ -97,3 +76,12 @@ export function getEnvOptions<Options extends EnvOptions>(
 ): Options {
   return env[envSchema]
 }
+
+export type {
+  Env,
+  EnvGetter,
+  EnvGroup,
+  EnvGroupName,
+  EnvOptions,
+  EnvValidationIssue,
+} from './types'
