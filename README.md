@@ -241,6 +241,9 @@ concise:
 FEATURE_FLAGS: z.string().transform(JSON.parse).pipe(z.object({ newUI: z.boolean() }))
 ```
 
+> Environment schemas must be synchronous. Async validators are rejected by both
+> the getters and `next-env check`.
+
 ## Contributing
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for local setup, workflow, and

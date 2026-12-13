@@ -174,8 +174,8 @@ describe('validateEnv()', () => {
     },
   }
 
-  it('returns no issues when every variable is valid', async () => {
-    const issues = await validateEnv(options, {
+  it('returns no issues when every variable is valid', () => {
+    const issues = validateEnv(options, {
       DATABASE_URL: 'postgres://localhost:5432/db',
       OPEN_AI_API_KEY: 'sk-test',
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test',
@@ -185,8 +185,8 @@ describe('validateEnv()', () => {
     expect(issues).toEqual([])
   })
 
-  it('collects issues from every group', async () => {
-    const issues = await validateEnv(options, {})
+  it('collects issues from every group', () => {
+    const issues = validateEnv(options, {})
 
     expect(issues).toEqual([
       {
@@ -212,8 +212,8 @@ describe('validateEnv()', () => {
     ])
   })
 
-  it('reports invalid values', async () => {
-    const issues = await validateEnv(options, {
+  it('reports invalid values', () => {
+    const issues = validateEnv(options, {
       DATABASE_URL: 'not a url',
       OPEN_AI_API_KEY: 'sk-test',
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test',
@@ -229,8 +229,8 @@ describe('validateEnv()', () => {
     ])
   })
 
-  it('validates with a real Standard Schema library (Zod)', async () => {
-    const issues = await validateEnv(
+  it('validates with a real Standard Schema library (Zod)', () => {
+    const issues = validateEnv(
       {
         server: { PORT: z.number(), DATABASE_URL: z.url() },
       },
@@ -247,5 +247,19 @@ describe('validateEnv()', () => {
         message: 'Invalid input: expected number, received string',
       },
     ])
+  })
+
+  it('rejects async validators', () => {
+    const asyncSchema: StandardSchemaV1 = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: () => Promise.resolve({ value: 'parsed' }),
+      },
+    }
+
+    expect(() =>
+      validateEnv({ server: { KEY: asyncSchema } }, { KEY: 'value' }),
+    ).toThrow(/Async validators/)
   })
 })

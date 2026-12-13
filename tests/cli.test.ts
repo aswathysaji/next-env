@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { json } from '../src'
+import { json, type StandardSchemaV1 } from '../src'
 import { run } from '../src/cli/run'
 import { z } from 'zod'
 
@@ -103,6 +103,31 @@ describe('next-env cli', () => {
     expect(code).toBe(0)
     expect(logs).toEqual(['Environment variables are valid.'])
     expect(errors).toEqual([])
+  })
+
+  it('rejects async validators', async () => {
+    vi.stubEnv('KEY', 'value')
+
+    const { io, logs, errors } = createIo()
+
+    const asyncSchema: StandardSchemaV1 = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: () => Promise.resolve({ value: 'parsed' }),
+      },
+    }
+
+    const code = await run(['check'], {
+      io,
+      loadOptions: async () => ({ server: { KEY: asyncSchema } }),
+    })
+
+    expect(code).toBe(1)
+    expect(logs).toEqual([])
+    expect(errors).toEqual([
+      'Async validators are not supported. Environment schemas must be synchronous.',
+    ])
   })
 
   it('loads and validates env.ts', async () => {

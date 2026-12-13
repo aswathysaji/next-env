@@ -1,4 +1,8 @@
-import type { InferOutput, StandardSchemaV1 } from '../standard-schema'
+import type {
+  InferOutput,
+  StandardSchemaV1,
+  StandardSchemaV1Result,
+} from '../standard-schema'
 import { EnvValidationError } from './error'
 import { envSchema } from './types'
 import type {
@@ -9,25 +13,34 @@ import type {
   EnvValidationIssue,
 } from './types'
 
+const asyncNotSupportedMessage =
+  'Async validators are not supported. Environment schemas must be synchronous.'
+
+function validateSync<Schema extends StandardSchemaV1>(
+  schema: Schema,
+  value: unknown,
+): StandardSchemaV1Result<InferOutput<Schema>> {
+  const result = schema['~standard'].validate(value)
+
+  if (result instanceof Promise) {
+    throw new Error(asyncNotSupportedMessage)
+  }
+
+  return result as StandardSchemaV1Result<InferOutput<Schema>>
+}
+
 function parseValue<Schema extends StandardSchemaV1>(
   key: string,
   schema: Schema,
   value: unknown,
 ): InferOutput<Schema> {
-  const result = schema['~standard'].validate(value)
-
-  if (result instanceof Promise) {
-    throw new Error(
-      `Async validators are not supported by synchronous getters. ` +
-        `Validate ${key} with validateEnv() instead.`,
-    )
-  }
+  const result = validateSync(schema, value)
 
   if (result.issues) {
     throw new EnvValidationError(key, result.issues)
   }
 
-  return result.value as InferOutput<Schema>
+  return result.value
 }
 
 function createGetter<Group extends EnvGroup>(group: Group): EnvGetter<Group> {
@@ -71,10 +84,10 @@ export function createEnv<Options extends EnvOptions>(
   }
 }
 
-export async function validateEnv(
+export function validateEnv(
   options: EnvOptions,
   source: Record<string, string | undefined> = process.env,
-): Promise<EnvValidationIssue[]> {
+): EnvValidationIssue[] {
   const issues: EnvValidationIssue[] = []
 
   const groups = [
@@ -89,7 +102,7 @@ export async function validateEnv(
     }
 
     for (const [key, schema] of Object.entries(schemas)) {
-      const result = await schema['~standard'].validate(source[key])
+      const result = validateSync(schema, source[key])
       if (result.issues) {
         for (const issue of result.issues) {
           issues.push({ group, key, message: issue.message })
