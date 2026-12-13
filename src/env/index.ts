@@ -1,4 +1,4 @@
-import type { Infer } from '../schema'
+import type { InferOutput } from '../standard-schema'
 import { envSchema } from './types'
 import type {
   Env,
@@ -9,17 +9,17 @@ import type {
 } from './types'
 
 function createGetter<Group extends EnvGroup>(): EnvGetter<Group> {
-  return (key) => process.env[key] as unknown as Infer<Group[typeof key]> | undefined
+  return (key) => process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
 }
 
 function createRuntimeGetter<Group extends EnvGroup>(): EnvGetter<Group> {
   return (key) => {
     if (typeof window === 'undefined') {
-      return process.env[key] as unknown as Infer<Group[typeof key]> | undefined
+      return process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
     }
 
     return (window as unknown as Record<string, unknown>)[key] as
-      | Infer<Group[typeof key]>
+      | InferOutput<Group[typeof key]>
       | undefined
   }
 }
@@ -35,10 +35,10 @@ export function createEnv<Options extends EnvOptions>(
   }
 }
 
-export function validateEnv(
+export async function validateEnv(
   options: EnvOptions,
   source: Record<string, string | undefined> = process.env,
-): EnvValidationIssue[] {
+): Promise<EnvValidationIssue[]> {
   const issues: EnvValidationIssue[] = []
 
   const groups = [
@@ -53,9 +53,11 @@ export function validateEnv(
     }
 
     for (const [key, schema] of Object.entries(schemas)) {
-      const result = schema.safeParse(source[key])
-      if (!result.success) {
-        issues.push({ group, key, message: result.error.message })
+      const result = await schema['~standard'].validate(source[key])
+      if (result.issues) {
+        for (const issue of result.issues) {
+          issues.push({ group, key, message: issue.message })
+        }
       }
     }
   }

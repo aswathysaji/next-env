@@ -1,14 +1,15 @@
 # Contributing
 
 `@strollby/next-env` provides typed, validated environment variables for Next.js.
-You declare variables once in a root `env.ts` with a small schema builder, read
-them through scoped getters (`env.server`, `env.client`, `env.runtime`), and
-optionally inject `RUNTIME_PUBLIC_*` values at request time so one build can run
-in multiple environments.
+You declare variables once in a root `env.ts` with any
+[Standard Schema](https://standardschema.dev) validator, read them through scoped
+getters (`env.server`, `env.client`, `env.runtime`), and optionally inject
+`RUNTIME_PUBLIC_*` values at request time so one build can run in multiple
+environments.
 
 Under the hood:
 
-- `src/schema/` — minimal `v`/`z` validators, `ValidationError`, `Infer` types.
+- `src/standard-schema.ts` — the Standard Schema v1 interface (no validator shipped).
 - `src/env/` — `createEnv`, typed getters, `validateEnv`.
 - `src/runtime/` — collects `RUNTIME_PUBLIC_*` vars, builds the script, and renders it.
 - `src/cli/` — the `next-env check` command.
@@ -53,8 +54,9 @@ pnpm exec playwright install chromium
 
 ## Adding things
 
-- **Validator:** add a `Schema<T>` via `createSchema()` in `src/schema/`, expose
-  it on `v`, then test success/failure cases in `tests/schema.test.ts`.
+- **Standard Schema validator:** any library implementing
+  [Standard Schema](https://standardschema.dev) works out of the box. Add an
+  interop test with that library in `tests/env.test.ts` to confirm.
 - **CLI command:** add a `case` in `run()` (`src/cli/run.ts`) using the injected
   `io`/`loadOptions`, and cover it in `tests/cli.test.ts`.
 - **Env group:** update `EnvOptions`, the getters, `validateEnv`, the CLI, types,

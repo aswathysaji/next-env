@@ -1,22 +1,21 @@
 const envSchema = Symbol.for('@strollby/next-env/env-schema')
 
-function stringSchema(name) {
-  return {
-    safeParse(value) {
+const stringSchema = {
+  '~standard': {
+    version: 1,
+    vendor: 'fixture',
+    validate(value) {
       return typeof value === 'string'
-        ? { success: true, data: value }
-        : {
-            success: false,
-            error: { message: `Expected ${name}, received ${typeof value}` },
-          }
+        ? { value }
+        : { issues: [{ message: `Expected string, received ${typeof value}` }] }
     },
-  }
+  },
 }
 
 export const env = {
   [envSchema]: {
     server: {
-      DATABASE_URL: stringSchema('DATABASE_URL'),
+      DATABASE_URL: stringSchema,
     },
   },
 }

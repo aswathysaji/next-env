@@ -1,6 +1,6 @@
-import type { Infer, Schema } from '../schema'
+import type { InferOutput, StandardSchemaV1 } from '../standard-schema'
 
-export type EnvGroup = Record<string, Schema<unknown>>
+export type EnvGroup = Record<string, StandardSchemaV1>
 
 export interface EnvOptions {
   server?: EnvGroup
@@ -16,7 +16,7 @@ export type EnvGetter<Group extends EnvGroup> = <
   Key extends keyof Group & string,
 >(
   key: Key,
-) => Infer<Group[Key]> | undefined
+) => InferOutput<Group[Key]> | undefined
 
 export interface Env<Options extends EnvOptions> {
   server: EnvGetter<NonNullable<Options['server']>>

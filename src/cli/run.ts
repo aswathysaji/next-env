@@ -53,7 +53,7 @@ async function check(io: CliIo, loadOptions: LoadOptions): Promise<number> {
     return 1
   }
 
-  const issues = validateEnv(options)
+  const issues = await validateEnv(options)
 
   if (issues.length > 0) {
     printIssues(issues, io)

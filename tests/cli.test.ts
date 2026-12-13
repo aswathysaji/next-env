@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run } from '../src/cli/run'
-import { z } from '../src'
+import { z } from 'zod'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -81,9 +81,9 @@ describe('next-env cli', () => {
     expect(logs).toEqual([])
     expect(errors).toEqual([
       'Invalid environment variables:',
-      '  server.DATABASE_URL: Invalid URL, received "not a url"',
-      '  build.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: Expected string, received undefined',
-      '  clientRuntime.RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: Expected string, received undefined',
+      '  server.DATABASE_URL: Invalid URL',
+      '  build.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: Invalid input: expected string, received undefined',
+      '  clientRuntime.RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY: Invalid input: expected string, received undefined',
     ])
   })
 

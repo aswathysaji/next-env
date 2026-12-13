@@ -17,13 +17,7 @@ export {
   type EnvValidationIssue,
 } from './env'
 export {
-  v,
-  z,
-  ValidationError,
-  type Infer,
-  type ParseFailure,
-  type ParseResult,
-  type ParseSuccess,
-  type Schema,
-  type ValidationIssue,
-} from './schema'
+  type InferInput,
+  type InferOutput,
+  type StandardSchemaV1,
+} from './standard-schema'
