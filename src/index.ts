@@ -6,6 +6,7 @@ export {
 } from './runtime'
 export {
   createEnv,
+  EnvValidationError,
   getEnvOptions,
   isEnv,
   validateEnv,
@@ -16,6 +17,7 @@ export {
   type EnvOptions,
   type EnvValidationIssue,
 } from './env'
+export { json } from './json'
 export {
   type InferInput,
   type InferOutput,

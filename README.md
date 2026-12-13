@@ -117,8 +117,11 @@ const publishableKey = env.client('NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY')
 const runtimeKey = env.runtime('RUNTIME_PUBLIC_CLERK_PUBLISHABLE_KEY')
 ```
 
-Getters return the typed value, or `undefined` when the variable is not set. Use
-`env.runtime()` for values that must be available in the browser.
+Getters validate and parse each value through its schema on read, so transforms
+and coercions apply — `env.server('PORT')` for `z.coerce.number()` returns a real
+`number`. They return `undefined` when a variable is not set and throw an
+`EnvValidationError` when a set value fails validation. Use `env.runtime()` for
+values that must be available in the browser.
 
 ### 4. Inject runtime public variables
 
@@ -212,6 +215,34 @@ server: {
 
 Getter return types are inferred from the validator's output type, so
 `env.server('PORT')` is `number | undefined` for `z.coerce.number()`.
+
+### JSON values
+
+Environment variables are strings, so object and array schemas do not parse JSON
+automatically. Use the `json()` helper to parse the string and then validate the
+result:
+
+```ts
+import { createEnv, json } from '@strollby/next-env'
+import { z } from 'zod'
+
+export const env = createEnv({
+  server: {
+    FEATURE_FLAGS: json(z.object({ newUI: z.boolean() })),
+  },
+})
+```
+
+`env.server('FEATURE_FLAGS')` returns the typed object (`{ newUI: boolean } |
+undefined`). You can achieve the same with a transform, but `json()` is more
+concise:
+
+```ts
+FEATURE_FLAGS: z.string().transform(JSON.parse).pipe(z.object({ newUI: z.boolean() }))
+```
+
+> Environment schemas must be synchronous. Async validators are rejected by both
+> the getters and `next-env check`.
 
 ## Contributing
 

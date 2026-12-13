@@ -1,4 +1,9 @@
-import type { InferOutput } from '../standard-schema'
+import type {
+  InferOutput,
+  StandardSchemaV1,
+  StandardSchemaV1Result,
+} from '../standard-schema'
+import { EnvValidationError } from './error'
 import { envSchema } from './types'
 import type {
   Env,
@@ -8,19 +13,63 @@ import type {
   EnvValidationIssue,
 } from './types'
 
-function createGetter<Group extends EnvGroup>(): EnvGetter<Group> {
-  return (key) => process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
+const asyncNotSupportedMessage =
+  'Async validators are not supported. Environment schemas must be synchronous.'
+
+function validateSync<Schema extends StandardSchemaV1>(
+  schema: Schema,
+  value: unknown,
+): StandardSchemaV1Result<InferOutput<Schema>> {
+  const result = schema['~standard'].validate(value)
+
+  if (result instanceof Promise) {
+    throw new Error(asyncNotSupportedMessage)
+  }
+
+  return result as StandardSchemaV1Result<InferOutput<Schema>>
 }
 
-function createRuntimeGetter<Group extends EnvGroup>(): EnvGetter<Group> {
+function parseValue<Schema extends StandardSchemaV1>(
+  key: string,
+  schema: Schema,
+  value: unknown,
+): InferOutput<Schema> {
+  const result = validateSync(schema, value)
+
+  if (result.issues) {
+    throw new EnvValidationError(key, result.issues)
+  }
+
+  return result.value
+}
+
+function createGetter<Group extends EnvGroup>(group: Group): EnvGetter<Group> {
+  return (key) => {
+    const value = process.env[key]
+    if (value === undefined) {
+      return undefined
+    }
+    return parseValue(key, group[key]!, value)
+  }
+}
+
+function createRuntimeGetter<Group extends EnvGroup>(
+  group: Group,
+): EnvGetter<Group> {
   return (key) => {
     if (typeof window === 'undefined') {
-      return process.env[key] as unknown as InferOutput<Group[typeof key]> | undefined
+      const value = process.env[key]
+      if (value === undefined) {
+        return undefined
+      }
+      return parseValue(key, group[key]!, value)
     }
 
-    return (window as unknown as Record<string, unknown>)[key] as
-      | InferOutput<Group[typeof key]>
-      | undefined
+    const value = (window as unknown as Record<string, unknown>)[key]
+    if (value === undefined) {
+      return undefined
+    }
+    return parseValue(key, group[key]!, value)
   }
 }
 
@@ -28,17 +77,17 @@ export function createEnv<Options extends EnvOptions>(
   options: Options,
 ): Env<Options> {
   return {
-    server: createGetter(),
-    client: createGetter(),
-    runtime: createRuntimeGetter(),
+    server: createGetter(options.server ?? {}),
+    client: createGetter(options.build ?? {}),
+    runtime: createRuntimeGetter(options.clientRuntime ?? {}),
     [envSchema]: options,
   }
 }
 
-export async function validateEnv(
+export function validateEnv(
   options: EnvOptions,
   source: Record<string, string | undefined> = process.env,
-): Promise<EnvValidationIssue[]> {
+): EnvValidationIssue[] {
   const issues: EnvValidationIssue[] = []
 
   const groups = [
@@ -53,7 +102,7 @@ export async function validateEnv(
     }
 
     for (const [key, schema] of Object.entries(schemas)) {
-      const result = await schema['~standard'].validate(source[key])
+      const result = validateSync(schema, source[key])
       if (result.issues) {
         for (const issue of result.issues) {
           issues.push({ group, key, message: issue.message })
@@ -76,6 +125,8 @@ export function getEnvOptions<Options extends EnvOptions>(
 ): Options {
   return env[envSchema]
 }
+
+export { EnvValidationError } from './error'
 
 export type {
   Env,
