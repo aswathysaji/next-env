@@ -8,11 +8,10 @@ in multiple environments.
 
 Under the hood:
 
-- `src/schema.ts` — minimal `v`/`z` validators, `ValidationError`, `Infer` types.
-- `src/env.ts` — `createEnv`, typed getters, `validateEnv`.
-- `src/runtime-env.ts` — collects `RUNTIME_PUBLIC_*` vars and builds the script.
-- `src/RuntimeEnvScript.tsx` — server component that renders it.
-- `src/cli-run.ts` / `src/cli.ts` — the `next-env check` command.
+- `src/schema/` — minimal `v`/`z` validators, `ValidationError`, `Infer` types.
+- `src/env/` — `createEnv`, typed getters, `validateEnv`.
+- `src/runtime/` — collects `RUNTIME_PUBLIC_*` vars, builds the script, and renders it.
+- `src/cli/` — the `next-env check` command.
 - Built with tsdown; tested with Vitest (node + headless Chromium).
 
 > Never put secrets in `RUNTIME_PUBLIC_*` variables — they are embedded in the
@@ -54,9 +53,9 @@ pnpm exec playwright install chromium
 
 ## Adding things
 
-- **Validator:** add a `Schema<T>` via `createSchema()` in `src/schema.ts`, expose
+- **Validator:** add a `Schema<T>` via `createSchema()` in `src/schema/`, expose
   it on `v`, then test success/failure cases in `tests/schema.test.ts`.
-- **CLI command:** add a `case` in `run()` (`src/cli-run.ts`) using the injected
+- **CLI command:** add a `case` in `run()` (`src/cli/run.ts`) using the injected
   `io`/`loadOptions`, and cover it in `tests/cli.test.ts`.
 - **Env group:** update `EnvOptions`, the getters, `validateEnv`, the CLI, types,
   tests, and README together.

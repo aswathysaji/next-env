@@ -14,7 +14,7 @@
     "url": "https://github.com/author/library/issues"
   },
   "bin": {
-    "next-env": "./dist/cli.js"
+    "next-env": "./dist/cli/index.js"
   },
   "exports": {
     ".": "./dist/index.js",

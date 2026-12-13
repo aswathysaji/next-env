@@ -1,29 +1,12 @@
-import type { Infer, Schema } from './schema'
-
-export type EnvGroup = Record<string, Schema<unknown>>
-
-export interface EnvOptions {
-  server?: EnvGroup
-  build?: EnvGroup
-  clientRuntime?: EnvGroup
-}
-
-export type EnvGroupName = keyof EnvOptions
-
-const envSchema: unique symbol = Symbol.for('@strollby/next-env/env-schema')
-
-export type EnvGetter<Group extends EnvGroup> = <
-  Key extends keyof Group & string,
->(
-  key: Key,
-) => Infer<Group[Key]> | undefined
-
-export interface Env<Options extends EnvOptions> {
-  server: EnvGetter<NonNullable<Options['server']>>
-  client: EnvGetter<NonNullable<Options['build']>>
-  runtime: EnvGetter<NonNullable<Options['clientRuntime']>>
-  [envSchema]: Options
-}
+import type { Infer } from '../schema'
+import { envSchema } from './types'
+import type {
+  Env,
+  EnvGetter,
+  EnvGroup,
+  EnvOptions,
+  EnvValidationIssue,
+} from './types'
 
 function createGetter<Group extends EnvGroup>(): EnvGetter<Group> {
   return (key) => process.env[key] as unknown as Infer<Group[typeof key]> | undefined
@@ -50,12 +33,6 @@ export function createEnv<Options extends EnvOptions>(
     runtime: createRuntimeGetter(),
     [envSchema]: options,
   }
-}
-
-export interface EnvValidationIssue {
-  group: EnvGroupName
-  key: string
-  message: string
 }
 
 export function validateEnv(
@@ -97,3 +74,12 @@ export function getEnvOptions<Options extends EnvOptions>(
 ): Options {
   return env[envSchema]
 }
+
+export type {
+  Env,
+  EnvGetter,
+  EnvGroup,
+  EnvGroupName,
+  EnvOptions,
+  EnvValidationIssue,
+} from './types'

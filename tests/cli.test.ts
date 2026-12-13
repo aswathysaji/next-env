@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { run } from '../src/cli-run'
+import { run } from '../src/cli/run'
 import { z } from '../src'
 
 afterEach(() => {

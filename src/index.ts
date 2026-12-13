@@ -1,9 +1,9 @@
-export { RuntimeEnvScript, type RuntimeEnvScriptProps } from './RuntimeEnvScript'
+export { RuntimeEnvScript, type RuntimeEnvScriptProps } from './runtime/RuntimeEnvScript'
 export {
   getRuntimeEnvScript,
   getRuntimePublicEnv,
   RUNTIME_PUBLIC_PREFIX,
-} from './runtime-env'
+} from './runtime'
 export {
   createEnv,
   getEnvOptions,

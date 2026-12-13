@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createEnv } from '../../src/env'
-import { getRuntimeEnvScript } from '../../src/runtime-env'
+import { getRuntimeEnvScript } from '../../src/runtime'
 import { z, type Schema } from '../../src/schema'
 
 const validatorNames = ['string', 'number', 'boolean', 'url', 'enum'] as const
