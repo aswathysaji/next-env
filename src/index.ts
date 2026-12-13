@@ -1,4 +1,3 @@
-export { MyButton } from './MyButton'
 export { RuntimeEnvScript, type RuntimeEnvScriptProps } from './RuntimeEnvScript'
 export {
   getRuntimeEnvScript,
