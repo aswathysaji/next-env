@@ -252,8 +252,15 @@ undefined`). You can achieve the same with a transform, but `json()` is more
 concise:
 
 ```ts
-FEATURE_FLAGS: z.string().transform(JSON.parse).pipe(z.object({ newUI: z.boolean() }))
+FEATURE_FLAGS: z
+  .string()
+  .transform((value) => JSON.parse(value) as unknown)
+  .pipe(z.object({ newUI: z.boolean() }))
 ```
+
+`.pipe()` keeps the output type of the schema it pipes into, so the getter is
+still `{ newUI: boolean } | undefined` - the `string` input type does not leak
+through.
 
 > Environment schemas must be synchronous. Async validators are rejected by both
 > the getters and `next-env check`.
