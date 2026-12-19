@@ -1,5 +1,7 @@
 pre-commit:
   commands:
+    lint:
+      run: pnpm lint
     typecheck:
       run: pnpm typecheck
 
