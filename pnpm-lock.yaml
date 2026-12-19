@@ -45,6 +45,9 @@ importers:
       oxlint:
         specifier: ^1.98.0
         version: 1.98.0
+      playwright:
+        specifier: 1.66.0
+        version: 1.66.0
       tsdown:
         specifier: ^0.23.1
         version: 0.23.10(typescript@7.0.2)
